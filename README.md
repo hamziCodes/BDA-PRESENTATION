@@ -16,7 +16,7 @@ default settings (root directory = repo root) and open the link.
 ```
 index.html                  page shell, meta/OG tags, structured data
 404.html                    not-found page
-sitemap.xml · robots.txt    search-engine files (update domain if needed)
+sitemap.xml · robots.txt    search-engine files (presentation-bda.vercel.app)
 vercel.json                 clean URLs + cache/security headers
 site.webmanifest            installable / fullscreen on phones
 assets/
@@ -59,7 +59,8 @@ portrait shows a rotate tip), tap targets are thumb-sized, and swipe changes
 slides. Speaker notes open as a clean full-screen sheet on mobile with a big
 close button, Prev/Next controls, slide counter and an A+ text-size toggle;
 swiping sideways inside notes also changes slide without breaking vertical
-scrolling of long notes.
+scrolling of long notes. Notes render as scannable bullets — one per
+sentence — with key numbers, tools and case names bolded in amber.
 
 For a notes-only presenter view, open the deployed link with `?notes` added,
 e.g. `https://your-deployment.vercel.app/?notes#7` — full-screen notes for

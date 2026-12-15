@@ -9,8 +9,8 @@
   var stage = document.getElementById('stage');
   var $ = function (id) { return document.getElementById(id); };
   var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var MORPH_MS = reduced ? 0 : 1150;
-  var EASE = 'cubic-bezier(.22,1,.36,1)';
+  var MORPH_MS = reduced ? 0 : 1650; /* slow, PowerPoint-Morph pace */
+  var EASE = 'cubic-bezier(.6,.05,.2,1)';
   var cur = 0, layer = null, animating = false;
 
   /* Shapes that should morph into each other across slides, by role.
@@ -27,8 +27,7 @@
     if (/^(insight_t|cases_t|question_t|stat_extra_t|leak_t)$/.test(name)) return 'deftext';
     if ((m = name.match(/^(?:loop|stream|pipe|layer|quad|lesson|stat|gloss|tflow|aloop|node)(\d)(.*)$/)))
       return 'card' + m[1] + m[2];
-    if ((m = name.match(/^(?:\w+_a|join|la|route)(\d)(_head|_h)?$/)))
-      return (m[2] ? 'arrowhead' : 'arrow') + m[1];
+    if (/(_a\d|join\d|la\d|route\d)(_head|_h)?$/.test(name)) return null;
     return null; // no morph partner: entrance/exit animation instead
   }
 
@@ -51,6 +50,7 @@
       p.runs.forEach(function (r) {
         var s = document.createElement('span');
         s.textContent = r.t;
+        s.dataset.fs = r.size;
         s.style.fontSize = r.size + 'px';
         s.style.color = r.color;
         s.style.fontWeight = r.bold ? 700 : 400;
@@ -92,7 +92,8 @@
     el.style.height = shape.h + 'px';
     if (shape.fill) el.style.background = shape.fill;
     if (shape.border) el.style.border = shape.bw + 'px solid ' + shape.border;
-    el.style.borderRadius = shape.radius;
+    el.style.borderRadius = (shape.w <= 16 && shape.h >= 36) || (shape.h <= 16 && shape.w >= 60 && /_bar$/.test(shape.name))
+      ? '999px' : shape.radius;
     if (shape.clip) el.style.clipPath = shape.clip;
     if (shape.rot) el.style.transform = 'rotate(' + shape.rot + 'deg)';
     if (shape.paras) el.appendChild(buildText(shape));
@@ -104,6 +105,84 @@
     return s.kind === 'line'
       ? { x: s.x, y: s.y, w: s.length, h: s.lw, ang: s.ang }
       : { x: s.x, y: s.y, w: s.w, h: s.h, ang: s.rot || 0 };
+  }
+
+
+  function parseColor(c) {
+    if (!c) return null;
+    var m = c.match(/rgba?\(([^)]+)\)/);
+    if (m) { var v = m[1].split(',').map(Number); return [v[0], v[1], v[2], v.length > 3 ? v[3] : 1]; }
+    m = c.match(/^#([0-9a-f]{6})$/i);
+    if (m) { var n = parseInt(m[1], 16); return [n >> 16 & 255, n >> 8 & 255, n & 255, 1]; }
+    return null;
+  }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function lerpColor(a, b, t) {
+    if (!a || !b) return null;
+    return 'rgba(' + a.map(function (v, i) {
+      return i < 3 ? Math.round(lerp(v, b[i], t)) : lerp(v, b[i], t).toFixed(3);
+    }).join(',') + ')';
+  }
+  function avgFont(shape) {
+    if (!shape.paras) return 0;
+    var sum = 0, n = 0;
+    shape.paras.forEach(function (p) { p.runs.forEach(function (r) { sum += r.size; n++; }); });
+    return n ? sum / n : 0;
+  }
+  function easeMorph(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+
+  /* Tween one matched shape with real geometry (left/top/width/height) and
+     interpolated font size, so text never squashes the way transform
+     scaling does. This is what makes it feel like PowerPoint Morph. */
+  function tweenMorph(el, prev) {
+    var a = geom(prev), b = geom(el);
+    var fillA = parseColor(prev._shape.fill), fillB = parseColor(el._shape.fill);
+    var bordA = parseColor(prev._shape.border), bordB = parseColor(el._shape.border);
+    var radA = parseFloat(prev._shape.radius) || 0, radB = parseFloat(el._shape.radius) || 0;
+    var radPct = /%/.test(prev._shape.radius || '') || /%/.test(el._shape.radius || '');
+    var fontA = avgFont(prev._shape), fontB = avgFont(el._shape);
+    var fontRatio = (fontA && fontB) ? fontA / fontB : 1;
+    var spans = el.querySelectorAll('.tx span');
+    var isLine = el._shape.kind === 'line';
+    var start = null;
+    function frame(ts) {
+      if (!start) start = ts;
+      var t = Math.min(1, (ts - start) / MORPH_MS);
+      var e = easeMorph(t);
+      el.style.left = lerp(a.x, b.x, e) + 'px';
+      el.style.top = lerp(a.y, b.y, e) + 'px';
+      if (el._shape.radius === '50%') {
+        var d = lerp(a.w, b.w, e);
+        el.style.width = d + 'px'; el.style.height = d + 'px';
+      } else {
+        el.style.width = lerp(a.w, b.w, e) + 'px';
+        el.style.height = lerp(a.h, b.h, e) + 'px';
+      }
+      if (isLine || a.ang || b.ang)
+        el.style.transform = 'rotate(' + lerp(a.ang, b.ang, e) + 'deg)';
+      if (fillA && fillB) el.style.background = lerpColor(fillA, fillB, e);
+      if (bordA && bordB) el.style.borderColor = lerpColor(bordA, bordB, e);
+      if (!radPct) el.style.borderRadius = lerp(radA, radB, e) + 'px';
+      if (fontRatio !== 1 && spans.length) {
+        var mult = lerp(fontRatio, 1, e);
+        spans.forEach(function (sp) {
+          sp.style.fontSize = (parseFloat(sp.dataset.fs) * mult) + 'px';
+        });
+      }
+      if (t < 1 && el.isConnected) requestAnimationFrame(frame);
+      else {
+        el.style.left = b.x + 'px'; el.style.top = b.y + 'px';
+        el.style.width = b.w + 'px'; el.style.height = b.h + 'px';
+        if (el._shape.fill) el.style.background = el._shape.fill;
+        if (el._shape.border) el.style.borderColor = el._shape.border;
+        el.style.borderRadius = el._shape.radius;
+        spans.forEach(function (sp) { sp.style.fontSize = sp.dataset.fs + 'px'; });
+      }
+    }
+    /* paint the starting geometry immediately to avoid a one-frame flash */
+    el.style.left = a.x + 'px'; el.style.top = a.y + 'px';
+    el.style.width = a.w + 'px'; el.style.height = a.h + 'px';
+    requestAnimationFrame(frame);
   }
 
   function renderLayer(idx) {
@@ -121,7 +200,11 @@
     var next = renderLayer(idx);
     next.style.zIndex = 2;
     stage.appendChild(next);
+    document.body.style.background = SLIDES[idx].bg;
     var old = layer;
+    Array.prototype.forEach.call(stage.querySelectorAll('.layer'), function (l) {
+      if (l !== next && l !== old) l.remove();
+    });
     layer = next;
     if (!old || !MORPH_MS) {
       if (old) old.remove();
@@ -133,32 +216,13 @@
       if (el.dataset.key && !oldByKey[el.dataset.key]) oldByKey[el.dataset.key] = el;
     });
     var matchedOld = new Set();
-    var enterDelay = 120;
+    var enterDelay = 140;
     Array.prototype.forEach.call(next.children, function (el) {
       var key = el.dataset.key;
       var prev = key ? oldByKey[key] : null;
       if (prev && !matchedOld.has(prev)) {
         matchedOld.add(prev);
-        var a = geom(prev), b = geom(el);
-        var dx = a.x - b.x, dy = a.y - b.y;
-        var sx = b.w ? a.w / b.w : 1, sy = b.h ? a.h / b.h : 1;
-        var from = 'translate(' + dx + 'px,' + dy + 'px) rotate(' + a.ang + 'deg) scale(' + sx + ',' + sy + ')';
-        var to = 'translate(0,0) rotate(' + b.ang + 'deg) scale(1,1)';
-        var frames = [{ transform: from, opacity: 1 }, { transform: to, opacity: 1 }];
-        if (prev._shape.fill && el._shape.fill && prev._shape.fill !== el._shape.fill) {
-          frames[0].backgroundColor = prev._shape.fill;
-          frames[1].backgroundColor = el._shape.fill;
-        }
-        if (prev._shape.border && el._shape.border && prev._shape.border !== el._shape.border) {
-          frames[0].borderColor = prev._shape.border;
-          frames[1].borderColor = el._shape.border;
-        }
-        if (prev._shape.radius !== el._shape.radius) {
-          frames[0].borderRadius = prev._shape.radius;
-          frames[1].borderRadius = el._shape.radius;
-        }
-        el.style.transformOrigin = el._shape.kind === 'line' ? '0 50%' : '0 0';
-        el.animate(frames, { duration: MORPH_MS, easing: EASE, fill: 'backwards' });
+        tweenMorph(el, prev);
         /* text crossfade when the words change mid-morph, like Morph does */
         var oldText = textOf(prev._shape), newText = textOf(el._shape);
         var tx = el.querySelector('.tx');
@@ -169,11 +233,11 @@
             g.classList.add('ghost');
             el.appendChild(g);
             g.animate([{ opacity: 1 }, { opacity: 0 }],
-              { duration: MORPH_MS * 0.55, easing: 'ease', fill: 'forwards' })
+              { duration: MORPH_MS * 0.42, easing: 'ease-in-out', fill: 'forwards' })
               .onfinish = function () { g.remove(); };
           }
-          tx.animate([{ opacity: 0 }, { opacity: 0, offset: 0.35 }, { opacity: 1 }],
-            { duration: MORPH_MS, easing: 'ease', fill: 'backwards' });
+          tx.animate([{ opacity: 0 }, { opacity: 0, offset: 0.3 }, { opacity: 1 }],
+            { duration: MORPH_MS, easing: 'ease-in-out', fill: 'backwards' });
         }
       } else {
         /* entrance: rise + fade, staggered in reading order;
@@ -190,14 +254,14 @@
         } else if (/_head$|_h$/.test(name)) {
           frames = [{ transform: 'scale(0)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }];
         } else {
-          frames = [{ transform: 'translateY(26px) scale(.97)', opacity: 0 },
+          frames = [{ transform: 'translateY(20px) scale(.985)', opacity: 0 },
                     { transform: 'translateY(0) scale(1)', opacity: 1 }];
         }
         el.style.transformOrigin = origin;
         el.animate(frames, {
-          duration: 620, delay: enterDelay, easing: EASE, fill: 'backwards'
+          duration: 700, delay: enterDelay, easing: EASE, fill: 'backwards'
         });
-        enterDelay = Math.min(enterDelay + 45, 780);
+        enterDelay = Math.min(enterDelay + 34, 540);
       }
     });
     /* exits: unmatched old shapes fade/shrink away under the new layer */
@@ -205,15 +269,34 @@
     Array.prototype.forEach.call(old.children, function (el) {
       if (matchedOld.has(el)) {
         el.animate([{ opacity: 1 }, { opacity: 0 }],
-          { duration: 260, easing: 'ease', fill: 'forwards' });
+          { duration: 420, easing: 'ease-in-out', fill: 'forwards' });
       } else {
         el.animate([
           { transform: 'translateY(0) scale(1)', opacity: 1 },
           { transform: 'translateY(' + (dir >= 0 ? -18 : 18) + 'px) scale(.97)', opacity: 0 }
-        ], { duration: 480, easing: 'ease', fill: 'forwards' });
+        ], { duration: 750, easing: 'ease-in-out', fill: 'forwards' });
       }
     });
     setTimeout(function () { old.remove(); animating = false; }, MORPH_MS + 60);
+  }
+
+
+  function crossfadeTo(idx) {
+    var next = renderLayer(idx);
+    next.style.zIndex = 2;
+    next.style.opacity = '0';
+    stage.appendChild(next);
+    document.body.style.background = SLIDES[idx].bg;
+    var old = layer;
+    layer = next;
+    Array.prototype.forEach.call(stage.querySelectorAll('.layer'), function (l) {
+      if (l !== next && l !== old) l.remove();
+    });
+    next.animate([{ opacity: 0, transform: 'scale(1.012)' },
+                  { opacity: 1, transform: 'scale(1)' }],
+      { duration: reduced ? 0 : 650, easing: 'ease-in-out', fill: 'forwards' })
+      .onfinish = function () { next.style.opacity = '1'; };
+    if (old) setTimeout(function () { old.remove(); }, reduced ? 0 : 700);
   }
 
   /* ---------- navigation & chrome ---------- */
@@ -223,8 +306,10 @@
     n = Math.max(0, Math.min(SLIDES.length - 1, n));
     var dir = n >= cur ? 1 : -1;
     var changed = n !== cur || !layer;
+    var jump = Math.abs(n - cur) > 1 && !!layer;
     cur = n;
-    if (changed) morphTo(cur, dir);
+    if (changed && jump) crossfadeTo(cur);
+    else if (changed) morphTo(cur, dir);
     $('counter').textContent = (cur + 1) + ' / ' + SLIDES.length;
     $('notesCounter').textContent = (cur + 1) + ' / ' + SLIDES.length;
     document.title = (cur + 1) + '. ' + SLIDES[cur].title + ' — Group 8';
@@ -241,18 +326,75 @@
   };
 
   function fit() {
-    var s = Math.min(innerWidth / 1600, innerHeight / 900);
+    var notesW = (notesOpen() && innerWidth > 820 &&
+      !document.body.classList.contains('notes-only')) ? 452 : 0;
+    var availW = innerWidth - notesW;
+    var availH = innerHeight - 86; /* control bar strip */
+    var s = Math.min(availW / 1600, availH / 900);
     stage.style.transform = 'scale(' + s + ')';
+    $('wrap').style.paddingRight = notesW + 'px';
+    $('wrap').style.paddingBottom = '86px';
   }
   addEventListener('resize', fit);
   addEventListener('orientationchange', function () { setTimeout(fit, 60); });
   fit();
 
   /* ---------- speaker notes (explicit open/close only) ---------- */
+
+  /* Speaker notes as scannable bullets: presenter line, say-this script
+     split into one bullet per sentence, key numbers/names/tools bolded so
+     eyes can jump straight to them on stage. */
+  var KEY_TERMS = ['Kafka','Hadoop','Spark','NoSQL','Teradata','SAS','Ericsson',
+    'Telenor','Airtel','CRM','NOC','EDW','churn score','churn','control group',
+    'leakage','drift','telemetry','latency','feature','MTTR','petabytes','PB',
+    'logistic regression','root cause','Jazz','Verizon'];
+  function escHtml(t) {
+    return t.replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+  function boldKeys(t) {
+    var out = escHtml(t);
+    out = out.replace(/(\d[\d,.]*\s?(?:%|million|billion|PB|GB|seconds?|minutes?|variables|records|customers|towers|radios)?\+?)/g,
+      '<strong>$1</strong>');
+    KEY_TERMS.forEach(function (term) {
+      out = out.replace(new RegExp('\\b(' + term.replace(/ /g, '\\s') + ')\\b', 'g'),
+        '<strong>$1</strong>');
+    });
+    out = out.replace(/&quot;([^&]{3,60})&quot;/g, '<strong>&quot;$1&quot;</strong>');
+    return out;
+  }
+  function formatNotes(raw) {
+    if (!raw) return '<p class="note-empty">(No notes for this slide.)</p>';
+    var html = '';
+    raw.split(/\n+/).forEach(function (line) {
+      line = line.trim();
+      if (!line) return;
+      var m = line.match(/^(PRESENTER|SAY|TRANSITION|SOURCE|SOURCES|TIMING|NOTE|CUT|IF ASKED)[:\s-]*(.*)$/i);
+      var label = m ? m[1].toUpperCase() : null;
+      var body = m ? m[2] : line;
+      if (label === 'PRESENTER') {
+        html += '<div class="note-presenter">' + boldKeys(body) + '</div>';
+        return;
+      }
+      if (label) html += '<div class="note-label">' + label + '</div>';
+      var protectedBody = body.replace(/(\d)\.(\d)/g, '$1\u0001$2');
+      var sentences = (protectedBody.match(/[^.!?]+[.!?]+["']?|[^.!?]+$/g) || [body])
+        .map(function (x) { return x.replace(/\u0001/g, '.'); });
+      html += '<ul class="note-bullets">';
+      sentences.forEach(function (sen) {
+        sen = sen.trim().replace(/^["']|["']$/g, '');
+        if (sen) html += '<li>' + boldKeys(sen) + '</li>';
+      });
+      html += '</ul>';
+    });
+    return html;
+  }
+
   function renderNotes() {
     $('notesTitle').textContent = 'Slide ' + (cur + 1) + ' — speaker notes';
     $('notesSub').textContent = SLIDES[cur].title;
-    $('notesBody').textContent = SLIDES[cur].notes || '(No notes for this slide.)';
+    $('notesBody').innerHTML = formatNotes(SLIDES[cur].notes);
     $('notesBody').scrollTop = 0;
     $('notesNext').textContent = cur + 1 < SLIDES.length
       ? 'Next: ' + (cur + 2) + '. ' + SLIDES[cur + 1].title
@@ -268,6 +410,7 @@
     $('notesScrim').classList.toggle('on', open && !document.body.classList.contains('notes-only'));
     document.body.classList.toggle('notes-open', open);
     if (open) renderNotes();
+    fit();
   }
   $('btnNotes').onclick = function () { toggleNotes(); };
   $('notesClose').onclick = function () { toggleNotes(false); };
@@ -284,8 +427,20 @@
   SLIDES.forEach(function (s, i) {
     var d = document.createElement('button');
     d.className = 'card';
-    d.innerHTML = '<div class="n">SLIDE ' + (i + 1) + '</div><div class="t"></div>';
-    d.querySelector('.t').textContent = s.title;
+    var thumb = document.createElement('div');
+    thumb.className = 'thumb';
+    var mini = renderLayer(i);
+    mini.style.transformOrigin = '0 0';
+    thumb.appendChild(mini);
+    d.appendChild(thumb);
+    var cap = document.createElement('div');
+    cap.innerHTML = '<div class="n">SLIDE ' + (i + 1) + '</div><div class="t"></div>';
+    cap.querySelector('.t').textContent = s.title;
+    d.appendChild(cap);
+    requestAnimationFrame(function () {
+      var w = thumb.clientWidth || 240;
+      mini.style.transform = 'scale(' + (w / 1600) + ')';
+    });
     d.onclick = function () { show(i); toggleOverview(false); };
     grid.appendChild(d);
   });
@@ -368,14 +523,10 @@
     tx = ty = null;
   }, { passive: true });
 
-  var hideT = null;
+  setTimeout(function () { $('help').classList.add('gone'); }, 6000);
   addEventListener('mousemove', function (e) {
     if (laserOn) { $('laser').style.left = e.clientX + 'px'; $('laser').style.top = e.clientY + 'px'; }
-    $('bar').classList.remove('hidden');
-    clearTimeout(hideT);
-    hideT = setTimeout(function () {
-      if (!notesOpen()) $('bar').classList.add('hidden');
-    }, 3500);
+    /* control bar stays put; only the hint pill retires itself */
   });
 
   /* ---------- start ---------- */

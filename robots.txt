@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://bda-presentation.vercel.app/sitemap.xml
+Sitemap: https://presentation-bda.vercel.app/sitemap.xml

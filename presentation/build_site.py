@@ -141,8 +141,11 @@ for idx, slide in enumerate(prs.slides, 1):
     note = ""
     if slide.has_notes_slide:
         note = slide.notes_slide.notes_text_frame.text.strip()
-    if idx == 1 and not title:
-        title = "Why do customers quietly leave?"
+    FALLBACK_TITLES = {1: "Why do customers quietly leave?",
+                       14: "Conclusion: Predict early. Fix service. Keep customers.",
+                       15: "Thank you + Sources and case studies"}
+    if not title:
+        title = FALLBACK_TITLES.get(idx, "")
     slides.append({"bg": bg, "title": title or f"Slide {idx}",
                    "notes": note, "shapes": shapes})
 
