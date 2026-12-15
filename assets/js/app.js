@@ -252,7 +252,9 @@
                     { transform: 'rotate(' + el._shape.ang + 'deg) scaleX(1)', opacity: 1 }];
           origin = '0 50%';
         } else if (/_head$|_h$/.test(name)) {
-          frames = [{ transform: 'scale(0)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }];
+          var rot = el._shape.rot || 0;
+          frames = [{ transform: 'rotate(' + rot + 'deg) scale(0)', opacity: 0 },
+                    { transform: 'rotate(' + rot + 'deg) scale(1)', opacity: 1 }];
         } else {
           frames = [{ transform: 'translateY(20px) scale(.985)', opacity: 0 },
                     { transform: 'translateY(0) scale(1)', opacity: 1 }];
@@ -271,9 +273,10 @@
         el.animate([{ opacity: 1 }, { opacity: 0 }],
           { duration: 420, easing: 'ease-in-out', fill: 'forwards' });
       } else {
+        var erot = el._shape.kind === 'line' ? el._shape.ang : (el._shape.rot || 0);
         el.animate([
-          { transform: 'translateY(0) scale(1)', opacity: 1 },
-          { transform: 'translateY(' + (dir >= 0 ? -18 : 18) + 'px) scale(.97)', opacity: 0 }
+          { transform: 'translateY(0) rotate(' + erot + 'deg) scale(1)', opacity: 1 },
+          { transform: 'translateY(' + (dir >= 0 ? -18 : 18) + 'px) rotate(' + erot + 'deg) scale(.97)', opacity: 0 }
         ], { duration: 750, easing: 'ease-in-out', fill: 'forwards' });
       }
     });
