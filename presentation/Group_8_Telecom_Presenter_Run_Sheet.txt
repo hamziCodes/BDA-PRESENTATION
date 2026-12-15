@@ -1,0 +1,86 @@
+GROUP 8 — TELECOM BIG DATA · PRESENTER RUN SHEET
+Present: 16 December 2026 · CS 7B · Safia 1–5 · Hamza 6–9 · Murtajiz 10–15
+Full run ≈ 11–12 min. If limit is 8 min: halve slides 2, 5, 7, 12, 13; keep 3, 6, 8, 9, 11 full. Slide 16 is appendix backup only.
+Before presenting: open in Microsoft PowerPoint (Morph transitions), test one slide change, keep PDF as fallback.
+
+--- SLIDE 1: Why do customers quietly leave? ---
+PRESENTER: Safia (title + slides 2–5). ~30 sec.
+SAY: "We are Group 8. Our topic is telecom companies. One question runs through this talk: can a company tell a customer is about to leave — before they actually leave — just from how they use their phone? And can the same data fix the network before users get frustrated?"
+Do not read the names/roll numbers out loud unless asked.
+
+--- SLIDE 2: One question drives this talk ---
+PRESENTER: Safia. ~40 sec.
+SAY: "This is the exact question from our brief. We answer it in the six parts the brief asks for: problem, data, technology, results, challenges, lessons. Two real cases carry the proof: Telenor Pakistan for churn, Airtel for network optimization."
+Speaker split (adjust if group prefers): Safia 1–5, Hamza 6–9, Murtajiz 10–15.
+
+--- SLIDE 3: A silent SIM is lost revenue ---
+PRESENTER: Safia. ~60 sec.
+SAY: "Churn looks different for prepaid and postpaid. Prepaid: the SIM just goes silent — no recharge, no calls. Postpaid: the customer cancels or ports the number to another network. Either way the company loses money it was getting every month. And a big reason people leave is service: congestion at busy hours, dropped calls, slow data. So the opportunity is to spot both early — the unhappy customer and the struggling cell tower — and act before the customer walks."
+Note: keeping a customer is generally cheaper than winning a new one; do not quote a multiplier, sources vary.
+
+--- SLIDE 4: Three streams become one customer story ---
+PRESENTER: Safia. ~60 sec.
+SAY: "Three streams of data. One: call and usage records — how many calls, how long, how much data, days inactive. These are metadata, meaning facts about the call, not recordings of what was said. Two: customer systems — recharges, billing, plan, how long they have been a customer, complaints. Three: network telemetry — telemetry just means measurements the network sends about itself: how loaded a cell is, dropped calls, speed, delay, equipment alarms. Joined by a protected customer ID and time, these become one timeline per customer."
+Source: Ericsson (2022) / TM Forum, Airtel data-driven transformation case. Figures as reported in the case, not independently audited.
+
+--- SLIDE 5: Why this counts as big data ---
+PRESENTER: Safia. ~55 sec.
+SAY: "Why is this big data? Volume: in the Telenor case, over 400 million new records entered the warehouse every day. Airtel's network carried 112 petabytes of traffic a day — careful, that is traffic carried, not data stored for analysis. Variety: neat billing tables sit next to messy complaint text and network counters. Velocity: network events never stop, so network fixes need near-real-time processing, while a churn score can update daily. And veracity — trustworthiness — because bad records make bad predictions."
+Source: Taylor (2012), Telenor Pakistan case study (Decision Management Solutions), churn section pp.13–14; EDW scale p.3. Source: Ericsson (2022) / TM Forum, Airtel data-driven transformation case. Figures as reported in the case, not independently audited.
+
+--- SLIDE 6: From raw events to a churn score ---
+PRESENTER: Hamza (slides 6–9). ~70 sec.
+SAY: "Here is the whole method in five steps. Take past behaviour. Turn it into features — a feature is just a measurable clue, like days since last recharge, or call minutes this month versus their usual. The model learns from history: customers who later left versus those who stayed. Then it scores today's customers from low to high risk, and the company acts on the highest-risk ones first. Two rules keep it honest: features may only use the past, never the future — using future information is called leakage and it fakes accuracy — and the model is tested on later data it has never seen."
+
+
+--- SLIDE 7: Tools, and the job each one does ---
+PRESENTER: Hamza. ~60 sec.
+SAY: "The brief names Hadoop, Spark, Kafka, NoSQL and cloud — here is why each exists. Kafka is the conveyor belt: it streams events in as they happen. Hadoop, cloud storage and NoSQL are the warehouse: cheap room for years of history, flexible enough for messy event records. Spark is the team of workers: it splits one huge calculation across many machines. The ML model turns clues into a probability. And dashboards, the CRM — the customer-management system staff actually use — and the network operations centre turn a prediction into an action. Important: this is the typical modern stack. Our two cases used their own tools — Teradata and SAS at Telenor, Ericsson at Airtel — next slides."
+
+
+--- SLIDE 8: One customer, four warning signs ---
+PRESENTER: Hamza. ~55 sec.
+SAY: "Meet an illustrative customer — invented numbers, not real operator data. Compare this month with their own normal month: call minutes down about 71 percent, data down 75, recharges down 75, complaints up from zero to three. Any one signal alone is weak — maybe they travelled. Together, against their own baseline, they spell possible high risk. And the first action is not a discount: fix the service problem, then offer support. Also note the opposite pattern exists — some customers call more before leaving — which is why the model compares each person with themselves, not with one fixed rule."
+Percentages: 240→70 = −71%, 8→2 GB = −75%, 4→1 = −75%.
+
+--- SLIDE 9: Telenor Pakistan: 600+ clues ---
+PRESENTER: Hamza. ~60 sec.
+SAY: "Case one is close to home: Telenor Pakistan, documented in 2012 with 2010 results — so historical, not a claim about their systems today. Data from many source systems was joined in a Teradata enterprise data warehouse — EDW just means one central warehouse for the whole company. Warehouse Miner built the feature dataset, and SAS Enterprise Miner trained logistic-regression models — a model that outputs a probability, like 0.8 meaning high risk. Over 600 variables, covering high- and medium-value prepaid customers and the whole postpaid base. Their key insight: behaviour changes before churn, but not always the same way — some people call more, others less."
+Source: Taylor (2012), Telenor Pakistan case study (Decision Management Solutions), churn section pp.13–14; EDW scale p.3.
+
+--- SLIDE 10: Airtel: fixing the network ---
+PRESENTER: Murtajiz (slides 10–15). ~60 sec.
+SAY: "Case two fixes the cause, not just the symptom. Airtel's network — in the case period about 220,000 towers across India — streams alarms and performance data. Ericsson Operations Engine and root-cause analytics work out what is actually broken; root cause means the real underlying fault, not just the loudest alarm. Then the system rebalances traffic, adjusts settings, or sends engineers — and measures whether service actually improved. That feedback loop is the point: predict, act, verify, repeat."
+Source: Ericsson (2022) / TM Forum, Airtel data-driven transformation case. Figures as reported in the case, not independently audited.
+
+--- SLIDE 11: Measurable outcomes ---
+PRESENTER: Murtajiz. ~65 sec.
+SAY: "Results, with honest labels. Telenor, 2010: among the top 25,000 high-revenue prepaid customers the model flagged, reported accuracy was 29 percent — that is accuracy inside the targeted group, not overall accuracy across all customers. And versus a control group, campaigns retained an additional 1 percent in a month. Airtel: network unavailability down 47 percent, mean time to repair — MTTR, the average time to fix a fault — down 29 percent, 69 percent of alarms fully automated, customer experience up 26 percent. All figures are as reported by the operators and vendors in the cases; they are not independently audited, and the two cases are not directly comparable."
+Source: Taylor (2012), Telenor Pakistan case study (Decision Management Solutions), churn section pp.13–14; EDW scale p.3. Source: Ericsson (2022) / TM Forum, Airtel data-driven transformation case. Figures as reported in the case, not independently audited.
+
+--- SLIDE 12: What can go wrong? ---
+PRESENTER: Murtajiz. ~60 sec.
+SAY: "Four risks. Privacy: usage and location metadata can reveal a person's life, so collect less, encrypt, restrict access. Bias and reliability: a low-usage customer — a second SIM, a rural user — can be misread as a churner; false alarms waste offers, missed churners leave silently, so audit errors by group and retrain. Cost and operations: storage and compute are expensive, and a wrong automated network change can hurt thousands, so test, keep rollback ready, keep humans in charge. And drift: behaviour changes over time, so yesterday's model slowly goes stale unless it is monitored."
+
+
+--- SLIDE 13: What others can copy ---
+PRESENTER: Murtajiz. ~50 sec.
+SAY: "What can other organizations copy? One: start with the decision, not the data — define churn and the network measures that matter first. Two: compare each customer with their own normal, and prove impact with control groups and before-and-after measures. Three: close the loop — a prediction that triggers no action, or an action nobody verifies, creates no value. Four: build responsibly — protect the data, watch for drift, and keep experts in charge of automation."
+
+
+--- SLIDE 14: Conclusion ---
+PRESENTER: Murtajiz. ~40 sec, then questions.
+SAY: "So, answering our question in one breath: call and usage data predict leaving because behaviour changes before people leave — recharges shrink, usage falls or spikes, complaints rise — and a model that learned those patterns from past customers can rank today's customers by risk, early enough to fix the service and offer help. Network analytics removes the problems causing the frustration in the first place. Predict early, fix service, keep customers. Thank you — questions?"
+Backup: slide 16 is a plain-English glossary if a term comes up in Q&A.
+
+--- SLIDE 15: Thank you + Sources ---
+PRESENTER: Murtajiz. ~15 sec, then questions.
+SAY: "Thank you. Predict early, fix service, keep customers — we are happy to take questions. Our sources are on this slide."
+Full URLs: Telenor https://cdn.featuredcustomers.com/CustomerCaseStudy.document/120206_TelenorPakistanCase_-_Final.pdf ; Ericsson https://www.ericsson.com/en/cases/2022/airtels-data-driven-transformation-journey ; TM Forum https://inform.tmforum.org/research-and-analysis/case-studies/airtels-data-driven-transformation-journey ; Saleh & Saha https://link.springer.com/article/10.1007/s42452-023-05389-6
+Slide 16 (glossary) is appendix backup if a term comes up in Q&A.
+
+--- SLIDE 16: Appendix glossary ---
+APPENDIX — backup for Q&A, do not present unless a term is asked about.
+If asked 'why not Jazz or Verizon?': the brief gives them as examples; Telenor Pakistan and Airtel were chosen because their implementations and measured results are publicly documented in detail. The method transfers to Jazz/Verizon.
+If asked 'is 29% good?': it is accuracy within the top-25,000 targeted group in 2010, not overall accuracy; judge it by the +1% retained versus control, which is the business outcome.
+If asked 'does the company listen to calls?': no — churn models use metadata (timing, duration, usage), not conversation content.
