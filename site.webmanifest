@@ -1,0 +1,12 @@
+{
+  "name": "Big Data Analytics in Telecom — Group 8",
+  "short_name": "Group 8 Deck",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#061625",
+  "theme_color": "#061625",
+  "icons": [
+    { "src": "assets/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
